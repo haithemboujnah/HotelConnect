@@ -7,6 +7,7 @@ class ServiceBooking {
   final double price;
   final String userEmail;
   final DateTime date;
+  String status; // 🆕 'Actif', 'Annulé'
 
   ServiceBooking({
     required this.id,
@@ -15,6 +16,7 @@ class ServiceBooking {
     required this.price,
     required this.userEmail,
     required this.date,
+    this.status = 'Actif', // 🆕
   });
 
   Map<String, dynamic> toJson() => {
@@ -24,6 +26,7 @@ class ServiceBooking {
     'price': price,
     'userEmail': userEmail,
     'date': date.toIso8601String(),
+    'status': status, // 🆕
   };
 
   factory ServiceBooking.fromJson(Map<String, dynamic> json) => ServiceBooking(
@@ -33,5 +36,6 @@ class ServiceBooking {
     price: (json['price'] as num).toDouble(),
     userEmail: json['userEmail'],
     date: DateTime.parse(json['date']),
+    status: json['status'] ?? 'Actif', // 🆕 Compatibilité
   );
 }

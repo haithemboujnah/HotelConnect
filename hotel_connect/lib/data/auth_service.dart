@@ -103,4 +103,52 @@ class AuthService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_sessionKey); // Supprimer la session
   }
+
+  static Future<String?> updateProfile({
+    required String currentEmail,
+    required String newName,
+    required String oldPassword,
+    required String newPassword,
+  }) async {
+    // Validation 1 : champs vides
+    if (newName.trim().isEmpty) {
+      return "Le nom ne peut pas être vide.";
+    }
+
+    // Validation 2 : trouver l'utilisateur
+    final index = _users.indexWhere((u) => u.email == currentEmail);
+    if (index == -1) {
+      return "Utilisateur introuvable.";
+    }
+
+    final user = _users[index];
+
+    // Validation 3 : ancien mot de passe correct
+    if (user.password != oldPassword) {
+      return "Ancien mot de passe incorrect.";
+    }
+
+    // Validation 4 : nouveau mot de passe (si fourni)
+    if (newPassword.isNotEmpty && newPassword.length < 6) {
+      return "Le nouveau mot de passe doit contenir au moins 6 caractères.";
+    }
+
+    // Mise à jour
+    final updatedUser = User(
+      id: user.id,
+      name: newName.trim(),
+      email: user.email, // L'email ne change pas
+      password: newPassword.isNotEmpty ? newPassword : user.password,
+    );
+
+    _users[index] = updatedUser;
+
+    // Mettre à jour la session si c'est l'utilisateur connecté
+    if (_currentUser?.email == currentEmail) {
+      _currentUser = updatedUser;
+    }
+
+    await _saveUsersToPrefs();
+    return null; // Succès
+  }
 }

@@ -17,21 +17,26 @@ class ServicesScreen extends StatefulWidget {
 class _ServicesScreenState extends State<ServicesScreen> {
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0F2027),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           backgroundColor: const Color(0xFF203A43),
           title: Text(
             "Services de l'Hôtel",
-            style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
           ),
-          bottom: TabBar(
+          bottom: const TabBar(
             indicatorColor: Colors.amber,
             labelColor: Colors.amber,
             unselectedLabelColor: Colors.white70,
-            tabs: const [
+            tabs: [
               Tab(icon: Icon(Icons.room_service), text: "Room Service"),
               Tab(icon: Icon(Icons.event), text: "Activités"),
             ],
@@ -39,15 +44,15 @@ class _ServicesScreenState extends State<ServicesScreen> {
         ),
         body: TabBarView(
           children: [
-            _buildServiceList('room_service'),
-            _buildServiceList('activity'),
+            _buildServiceList('room_service', isDark),
+            _buildServiceList('activity', isDark),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildServiceList(String category) {
+  Widget _buildServiceList(String category, bool isDark) {
     final services = MockData.services.where((s) => s.category == category).toList();
 
     return ListView.builder(
@@ -57,20 +62,20 @@ class _ServicesScreenState extends State<ServicesScreen> {
         final service = services[index];
         return FadeInUp(
           duration: Duration(milliseconds: 300 + (index * 150)),
-          child: _buildServiceCard(service),
+          child: _buildServiceCard(service, isDark),
         );
       },
     );
   }
 
-  Widget _buildServiceCard(ServiceItem service) {
+  Widget _buildServiceCard(ServiceItem service, bool isDark) {
     final isActivity = service.category == 'activity';
     final isAvailable = isActivity ? ServiceBookingService.hasAvailableSpots(service) : true;
     final remaining = ServiceBookingService.getRemainingSpots(service);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: const Color(0xFF203A43),
+      color: isDark ? const Color(0xFF203A43) : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ListTile(
         contentPadding: const EdgeInsets.all(12),
@@ -84,14 +89,20 @@ class _ServicesScreenState extends State<ServicesScreen> {
         title: Text(
           service.name,
           style: GoogleFonts.poppins(
-            color: isAvailable ? Colors.white : Colors.white38,
+            color: isAvailable
+                ? (isDark ? Colors.white : Colors.black)
+                : (isDark ? Colors.white38 : Colors.black38),
             fontWeight: FontWeight.w600,
           ),
         ),
         subtitle: Text(
           "${service.price.toStringAsFixed(0)} DT"
               "${isActivity ? ' • $remaining places restantes' : ''}",
-          style: TextStyle(color: isAvailable ? Colors.amber : Colors.grey),
+          style: TextStyle(
+            color: isAvailable
+                ? Colors.amber
+                : (isDark ? Colors.grey : Colors.black45),
+          ),
         ),
         trailing: ElevatedButton(
           onPressed: isAvailable ? () => _handleBooking(service) : null,
@@ -131,7 +142,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
           backgroundColor: Colors.green,
         ),
       );
-      // Rafraîchir l'UI pour mettre à jour les places restantes
       setState(() {});
     }
   }

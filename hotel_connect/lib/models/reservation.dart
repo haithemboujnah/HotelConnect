@@ -7,6 +7,8 @@ class Reservation {
   final DateTime checkIn;
   final DateTime checkOut;
   final double totalPrice;
+  final double discount;
+  String status; // 🆕 'Réservée', 'Check-in', 'Check-out'
 
   Reservation({
     required this.id,
@@ -15,7 +17,11 @@ class Reservation {
     required this.checkIn,
     required this.checkOut,
     required this.totalPrice,
+    this.discount = 0.0,
+    this.status = 'Réservée', // 🆕
   });
+
+  double get originalPrice => totalPrice + discount;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -24,6 +30,8 @@ class Reservation {
     'checkIn': checkIn.toIso8601String(),
     'checkOut': checkOut.toIso8601String(),
     'totalPrice': totalPrice,
+    'discount': discount,
+    'status': status, // 🆕
   };
 
   factory Reservation.fromJson(Map<String, dynamic> json) => Reservation(
@@ -33,5 +41,7 @@ class Reservation {
     checkIn: DateTime.parse(json['checkIn']),
     checkOut: DateTime.parse(json['checkOut']),
     totalPrice: (json['totalPrice'] as num).toDouble(),
+    discount: (json['discount'] as num?)?.toDouble() ?? 0.0,
+    status: json['status'] ?? 'Réservée', // 🆕 Compatibilité
   );
 }

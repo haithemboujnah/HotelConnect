@@ -17,7 +17,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final _passwordController = TextEditingController();
   String? _errorMessage;
 
-  void _handleSignup() async { // <-- Ajout de async
+  void _handleSignup() async {
     setState(() => _errorMessage = null);
 
     final error = await AuthService.signUp(
@@ -43,12 +43,20 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      appBar: AppBar(title: const Text("Créer un compte"), backgroundColor: const Color(0xFF203A43)),
+      appBar: AppBar(
+        title: const Text("Créer un compte"),
+        backgroundColor: const Color(0xFF203A43),
+        foregroundColor: Colors.white,
+      ),
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)],
+            colors: isDark
+                ? const [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)]
+                : const [Color(0xFFE0EAF5), Color(0xFFF5F7FA), Color(0xFFFFFFFF)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -59,20 +67,35 @@ class _SignupScreenState extends State<SignupScreen> {
             child: Column(
               children: [
                 FadeInDown(
-                  child: Text("Rejoignez-nous", style: GoogleFonts.aBeeZee(fontSize: 28, color: Colors.white,fontStyle:FontStyle.italic , fontWeight: FontWeight.bold)),
+                  child: Text(
+                    "Rejoignez-nous",
+                    style: GoogleFonts.aBeeZee(
+                      fontSize: 28,
+                      color: isDark ? Colors.white : const Color(0xFF203A43),
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 30),
                 FadeInLeft(
                   child: TextField(
                     controller: _nameController,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                     decoration: InputDecoration(
                       labelText: 'Nom complet',
-                      labelStyle: const TextStyle(color: Colors.white70),
+                      labelStyle: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54,
+                      ),
                       prefixIcon: const Icon(Icons.person, color: Colors.amber),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.1),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+                      fillColor: isDark
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.black.withOpacity(0.05),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(15),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                 ),
@@ -80,14 +103,21 @@ class _SignupScreenState extends State<SignupScreen> {
                 FadeInRight(
                   child: TextField(
                     controller: _emailController,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                     decoration: InputDecoration(
                       labelText: 'Email',
-                      labelStyle: const TextStyle(color: Colors.white70),
+                      labelStyle: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54,
+                      ),
                       prefixIcon: const Icon(Icons.email, color: Colors.amber),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.1),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+                      fillColor: isDark
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.black.withOpacity(0.05),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(15),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                 ),
@@ -96,20 +126,35 @@ class _SignupScreenState extends State<SignupScreen> {
                   child: TextField(
                     controller: _passwordController,
                     obscureText: true,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                     decoration: InputDecoration(
                       labelText: 'Mot de passe',
-                      labelStyle: const TextStyle(color: Colors.white70),
+                      labelStyle: TextStyle(
+                        color: isDark ? Colors.white70 : Colors.black54,
+                      ),
                       prefixIcon: const Icon(Icons.lock, color: Colors.amber),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.1),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+                      fillColor: isDark
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.black.withOpacity(0.05),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(15),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 10),
                 if (_errorMessage != null)
-                  FadeIn(child: Text(_errorMessage!, style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold))),
+                  FadeIn(
+                    child: Text(
+                      _errorMessage!,
+                      style: const TextStyle(
+                        color: Colors.redAccent,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 30),
                 FadeInUp(
                   child: SizedBox(
@@ -119,9 +164,18 @@ class _SignupScreenState extends State<SignupScreen> {
                       onPressed: _handleSignup,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.amber,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
                       ),
-                      child: Text("S'inscrire", style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black)),
+                      child: Text(
+                        "S'inscrire",
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
+                      ),
                     ),
                   ),
                 ),

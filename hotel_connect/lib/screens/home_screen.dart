@@ -7,6 +7,7 @@ import 'package:hotel_connect/screens/services_screen.dart';
 import '../data/auth_service.dart';
 import 'invoice_screen.dart';
 import 'login_screen.dart';
+import '../widgets/profile_drawer.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,31 +19,56 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
-  // Les 3 vues (M2)
   final List<Widget> _screens = [
     const RoomsScreen(),
     const ServicesScreen(),
     const InvoiceScreen(),
   ];
 
+  void _navigateTo(int index) {
+    setState(() => _currentIndex = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = AuthService.currentUser;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F2027), // Fond sombre cohérent
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+
+      drawer: ProfileDrawer(
+        currentIndex: _currentIndex,
+        onNavigate: _navigateTo,
+      ),
+
       appBar: AppBar(
         backgroundColor: const Color(0xFF203A43),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.person, color: Colors.amber),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               "Bonjour, ${user?.name ?? 'Client'}",
-              style: GoogleFonts.aBeeZee(fontWeight: FontWeight.bold, fontStyle: FontStyle.italic, fontSize: 18),
+              style: GoogleFonts.aBeeZee(
+                fontWeight: FontWeight.bold,
+                fontStyle: FontStyle.italic,
+                fontSize: 18,
+                color: Colors.white,
+              ),
             ),
             Text(
               "Bienvenue à l'Hôtel Sahara Beach",
-              style: GoogleFonts.aBeeZee(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.white70),
+              style: GoogleFonts.aBeeZee(
+                fontSize: 11,
+                fontStyle: FontStyle.italic,
+                color: Colors.white70,
+              ),
             ),
           ],
         ),
@@ -52,7 +78,10 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () async {
               await AuthService.logout();
               if (!mounted) return;
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginScreen()));
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const LoginScreen()),
+              );
             },
           )
         ],
@@ -61,9 +90,9 @@ class _HomeScreenState extends State<HomeScreen> {
         child: _screens[_currentIndex],
       ),
       bottomNavigationBar: BottomNavigationBar(
-        backgroundColor: const Color(0xFF203A43),
-        selectedItemColor: Colors.amber,
-        unselectedItemColor: Colors.white54,
+        backgroundColor: isDark ? const Color(0xFF203A43) : Colors.white,
+        selectedItemColor: isDark ? Colors.amber : const Color(0xFF203A43),
+        unselectedItemColor: isDark ? Colors.white54 : Colors.black54,
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
         items: const [

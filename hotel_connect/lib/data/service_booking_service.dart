@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/service_booking.dart';
 import '../models/models.dart';
+import 'loyalty_service.dart';
 import 'reservation_service.dart';
 
 class ServiceBookingService {
@@ -33,6 +34,48 @@ class ServiceBookingService {
     final prefs = await SharedPreferences.getInstance();
     final String encoded = jsonEncode(_bookings.map((b) => b.toJson()).toList());
     await prefs.setString(_bookingsKey, encoded);
+  }
+
+  static Future<String?> cancelBooking(String bookingId, String userEmail) async {
+    final index = _bookings.indexWhere((b) => b.id == bookingId);
+
+    if (index == -1) {
+      return "Réservation de service introuvable.";
+    }
+
+    final booking = _bookings[index];
+
+    // Validation 1 : propriétaire
+    if (booking.userEmail != userEmail) {
+      return "Vous ne pouvez annuler que vos propres réservations.";
+    }
+
+    // Validation 2 : déjà annulé
+    if (booking.status == 'Annulé') {
+      return "Ce service est déjà annulé.";
+    }
+
+    // Validation 3 (optionnelle) : ne pas annuler un service consommé (ex: > 24h)
+    final hoursSince = DateTime.now().difference(booking.date).inHours;
+    if (hoursSince > 24) {
+      return "Impossible d'annuler : le service a été consommé il y a plus de 24h.";
+    }
+
+    // Annuler (marquer comme 'Annulé')
+    booking.status = 'Annulé';
+
+    // Si c'était une activité, libérer la place
+    if (booking.serviceId.startsWith('a')) {
+      final current = _activityCounters[booking.serviceId] ?? 0;
+      if (current > 0) {
+        _activityCounters[booking.serviceId] = current - 1;
+      }
+    }
+
+    await _save();
+    // 🆕 Retirer les points gagnés
+    await LoyaltyService.removePoints(userEmail, booking.price);
+    return null; // Succès
   }
 
   // Vérifier si une activité a encore des places
@@ -85,13 +128,14 @@ class ServiceBookingService {
     }
 
     await _save();
+    await LoyaltyService.addPoints(userEmail, service.price);
     return null; // Succès
   }
 
   // Calculer le total des services d'un utilisateur
   static double getUserServicesTotal(String email) {
     return _bookings
-        .where((b) => b.userEmail == email)
+        .where((b) => b.userEmail == email && b.status == 'Actif') // 🆕
         .fold(0.0, (sum, b) => sum + b.price);
   }
 
@@ -109,12 +153,17 @@ class ServiceBookingService {
   }
 
   static int getUserServicesCount(String email) {
-    return _bookings.where((b) => b.userEmail == email).length;
+    return _bookings
+        .where((b) => b.userEmail == email && b.status == 'Actif')
+        .length;
   }
 
   static int getUserActivitiesCount(String email) {
     return _bookings
-        .where((b) => b.userEmail == email && b.serviceId.startsWith('a'))
+        .where((b) =>
+    b.userEmail == email &&
+        b.serviceId.startsWith('a') &&
+        b.status == 'Actif')
         .length;
   }
 }

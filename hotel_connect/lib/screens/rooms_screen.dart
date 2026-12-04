@@ -2,9 +2,13 @@
 import 'package:flutter/material.dart';
 import 'package:animate_do/animate_do.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:hotel_connect/screens/reviews_screen.dart';
 import '../data/mock_data.dart';
 import '../data/auth_service.dart';
 import '../data/reservation_service.dart';
+import '../data/loyalty_service.dart';
+import '../data/favorite_service.dart';
+import '../data/review_service.dart';
 import '../models/models.dart';
 
 class RoomsScreen extends StatefulWidget {
@@ -15,39 +19,67 @@ class RoomsScreen extends StatefulWidget {
 }
 
 class _RoomsScreenState extends State<RoomsScreen> {
-  // 🆕 État du filtre
   String _selectedType = 'Tous';
   double _maxPrice = 300.0;
+  bool _showOnlyFavorites = false;
 
-  final List<String> _types = ['Tous', 'Simple', 'Double', 'Suite'];
+  final List<String> _types = ['Tous', 'Simple', 'Double', 'Suite','Deluxe'];
 
-  // 🆕 Règle métier : filtrer la liste des chambres
   List<Room> get _filteredRooms {
+    final email = AuthService.currentUser!.email;
+    final favorites = FavoriteService.getUserFavorites(email);
+
     return MockData.rooms.where((room) {
       final matchType = _selectedType == 'Tous' || room.type == _selectedType;
       final matchPrice = room.pricePerNight <= _maxPrice;
-      return matchType && matchPrice;
+      final matchFavorite = !_showOnlyFavorites || favorites.contains(room.id);
+      return matchType && matchPrice && matchFavorite;
     }).toList();
+  }
+
+  void _toggleFavorite(Room room) async {
+    final email = AuthService.currentUser!.email;
+    final isNowFavorite = await FavoriteService.toggleFavorite(email, room.id);
+
+    setState(() {});
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isNowFavorite
+              ? "❤️ Chambre ${room.number} ajoutée aux favoris"
+              : "💔 Chambre ${room.number} retirée des favoris",
+        ),
+        backgroundColor: isNowFavorite ? Colors.green : Colors.grey,
+        duration: const Duration(seconds: 1),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0F2027),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          _buildFilterSection(),
+          _buildFilterSection(isDark),
           Expanded(
             child: _filteredRooms.isEmpty
                 ? Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.search_off, size: 80, color: Colors.white24),
+                  Icon(Icons.search_off, size: 80,
+                      color: isDark ? Colors.white24 : Colors.black26),
                   const SizedBox(height: 16),
                   Text(
                     "Aucune chambre ne correspond aux critères.",
-                    style: TextStyle(color: Colors.white54),
+                    style: TextStyle(
+                      color: isDark ? Colors.white54 : Colors.black54,
+                    ),
                   ),
                 ],
               ),
@@ -58,9 +90,9 @@ class _RoomsScreenState extends State<RoomsScreen> {
               itemBuilder: (context, index) {
                 final room = _filteredRooms[index];
                 return FadeInUp(
-                  key: ValueKey('${room.id}_$_selectedType$_maxPrice'),
+                  key: ValueKey('${room.id}_$_selectedType$_maxPrice$_showOnlyFavorites'),
                   duration: Duration(milliseconds: 300 + (index * 100)),
-                  child: _buildRoomCard(room),
+                  child: _buildRoomCard(room, isDark),
                 );
               },
             ),
@@ -70,15 +102,13 @@ class _RoomsScreenState extends State<RoomsScreen> {
     );
   }
 
-  // 🆕 Section des filtres
-  Widget _buildFilterSection() {
+  Widget _buildFilterSection(bool isDark) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      color: const Color(0xFF203A43),
+      color: isDark ? const Color(0xFF203A43) : Colors.white,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Filtre par type
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -91,9 +121,11 @@ class _RoomsScreenState extends State<RoomsScreen> {
                     selected: isSelected,
                     onSelected: (_) => setState(() => _selectedType = type),
                     selectedColor: Colors.amber,
-                    backgroundColor: Colors.white10,
+                    backgroundColor: isDark ? Colors.white10 : Colors.grey.shade200,
                     labelStyle: TextStyle(
-                      color: isSelected ? Colors.black : Colors.white70,
+                      color: isSelected
+                          ? Colors.black
+                          : (isDark ? Colors.white70 : Colors.black87),
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                     ),
                   ),
@@ -103,12 +135,45 @@ class _RoomsScreenState extends State<RoomsScreen> {
           ),
           const SizedBox(height: 8),
 
-          // Filtre par prix
+          Row(
+            children: [
+              FilterChip(
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _showOnlyFavorites ? Icons.favorite : Icons.favorite_border,
+                      size: 16,
+                      color: _showOnlyFavorites ? Colors.black : Colors.redAccent,
+                    ),
+                    const SizedBox(width: 4),
+                    Text("Mes favoris"),
+                  ],
+                ),
+                selected: _showOnlyFavorites,
+                onSelected: (value) => setState(() => _showOnlyFavorites = value),
+                selectedColor: Colors.amber,
+                backgroundColor: isDark ? Colors.white10 : Colors.grey.shade200,
+                labelStyle: TextStyle(
+                  color: _showOnlyFavorites
+                      ? Colors.black
+                      : (isDark ? Colors.white70 : Colors.black87),
+                  fontWeight: _showOnlyFavorites ? FontWeight.bold : FontWeight.normal,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
           Row(
             children: [
               Text(
                 "Prix max : ${_maxPrice.toStringAsFixed(0)} DT",
-                style: GoogleFonts.poppins(color: Colors.amber, fontSize: 13, fontWeight: FontWeight.w600),
+                style: GoogleFonts.poppins(
+                  color: Colors.amber,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               Expanded(
                 child: Slider(
@@ -117,7 +182,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
                   max: 300,
                   divisions: 5,
                   activeColor: Colors.amber,
-                  inactiveColor: Colors.white24,
+                  inactiveColor: isDark ? Colors.white24 : Colors.grey.shade300,
                   label: "${_maxPrice.toStringAsFixed(0)} DT",
                   onChanged: (value) => setState(() => _maxPrice = value),
                 ),
@@ -129,11 +194,13 @@ class _RoomsScreenState extends State<RoomsScreen> {
     );
   }
 
-  Widget _buildRoomCard(Room room) {
-    // ... (garder exactement le même code qu'avant)
+  Widget _buildRoomCard(Room room, bool isDark) {
+    final email = AuthService.currentUser!.email;
+    final isFavorite = FavoriteService.isFavorite(email, room.id);
+
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      color: const Color(0xFF203A43),
+      color: isDark ? const Color(0xFF203A43) : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       elevation: 8,
       child: Padding(
@@ -152,23 +219,40 @@ class _RoomsScreenState extends State<RoomsScreen> {
                     color: Colors.amber,
                   ),
                 ),
-                Icon(
-                  room.type == 'Suite' ? Icons.king_bed : Icons.bed,
-                  color: Colors.amber,
-                  size: 30,
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        isFavorite ? Icons.favorite : Icons.favorite_border,
+                        color: isFavorite
+                            ? Colors.redAccent
+                            : (isDark ? Colors.white54 : Colors.black38),
+                      ),
+                      onPressed: () => _toggleFavorite(room),
+                      tooltip: isFavorite ? "Retirer des favoris" : "Ajouter aux favoris",
+                    ),
+                    Icon(
+                      room.type == 'Suite' ? Icons.king_bed : Icons.bed,
+                      color: Colors.amber,
+                      size: 30,
+                    ),
+                  ],
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
               room.type,
-              style: GoogleFonts.poppins(color: Colors.white70, fontSize: 16),
+              style: GoogleFonts.poppins(
+                color: isDark ? Colors.white70 : Colors.black87,
+                fontSize: 16,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               "${room.pricePerNight.toStringAsFixed(0)} DT / nuit",
               style: GoogleFonts.poppins(
-                color: Colors.white,
+                color: isDark ? Colors.white : Colors.black,
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
               ),
@@ -189,6 +273,42 @@ class _RoomsScreenState extends State<RoomsScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 8),
+
+            // 🆕 Ligne des avis
+            Row(
+              children: [
+                const Icon(Icons.star, color: Colors.amber, size: 18),
+                const SizedBox(width: 4),
+                Text(
+                  ReviewService.getReviewCount(room.id) > 0
+                      ? "${ReviewService.getAverageRating(room.id).toStringAsFixed(1)} (${ReviewService.getReviewCount(room.id)} avis)"
+                      : "Aucun avis",
+                  style: TextStyle(
+                    color: isDark ? Colors.white70 : Colors.black54,
+                    fontSize: 13,
+                  ),
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ReviewsScreen(room: room),
+                      ),
+                    ).then((_) => setState(() {})); // Rafraîchir au retour
+                  },
+                  icon: const Icon(Icons.reviews, size: 16),
+                  label: const Text("Voir les avis"),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.amber,
+                    padding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
           ],
         ),
       ),
@@ -196,7 +316,6 @@ class _RoomsScreenState extends State<RoomsScreen> {
   }
 
   void _showReservationDialog(Room room) async {
-    // ... (garder exactement le même code qu'avant)
     final DateTime? checkIn = await showDatePicker(
       context: context,
       initialDate: DateTime.now().add(const Duration(days: 1)),
@@ -215,12 +334,58 @@ class _RoomsScreenState extends State<RoomsScreen> {
     );
     if (checkOut == null) return;
 
+    final email = AuthService.currentUser!.email;
+    final points = LoyaltyService.getPoints(email);
+    final maxDiscount = LoyaltyService.getMaxDiscount(email);
+
+    final nights = checkOut.difference(checkIn).inDays;
+    final subtotal = nights * room.pricePerNight;
+
+    double finalDiscount = 0.0;
+
+    if (maxDiscount > 0) {
+      if (!mounted) return;
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final usePoints = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF203A43) : Colors.white,
+          title: const Text("Utiliser mes points ?", style: TextStyle(color: Colors.amber)),
+          content: Text(
+            "Vous avez $points points.\n"
+                "Réduction possible : ${maxDiscount.toStringAsFixed(0)} DT.\n\n"
+                "Total sans réduction : ${subtotal.toStringAsFixed(0)} DT\n"
+                "Total avec réduction : ${(subtotal - maxDiscount).toStringAsFixed(0)} DT",
+            style: TextStyle(color: isDark ? Colors.white70 : Colors.black87),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text("Non merci",
+                  style: TextStyle(color: isDark ? Colors.white70 : Colors.black54)),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.amber),
+              child: const Text("Oui, utiliser", style: TextStyle(color: Colors.black)),
+            ),
+          ],
+        ),
+      );
+
+      if (usePoints == true) {
+        final redeemed = await LoyaltyService.redeemPoints(email, maxDiscount);
+        finalDiscount = redeemed ?? 0.0;
+      }
+    }
+
     final error = await ReservationService.createReservation(
       roomId: room.id,
-      userEmail: AuthService.currentUser!.email,
+      userEmail: email,
       checkIn: checkIn,
       checkOut: checkOut,
       pricePerNight: room.pricePerNight,
+      discount: finalDiscount,
     );
 
     if (!mounted) return;
@@ -230,13 +395,13 @@ class _RoomsScreenState extends State<RoomsScreen> {
         SnackBar(content: Text(error), backgroundColor: Colors.redAccent),
       );
     } else {
-      final nights = checkOut.difference(checkIn).inDays;
-      final total = nights * room.pricePerNight;
+      final totalAfterDiscount = subtotal - finalDiscount;
+      final String message = finalDiscount > 0
+          ? "✅ Réservé ! Total : ${totalAfterDiscount.toStringAsFixed(0)} DT (réduction de ${finalDiscount.toStringAsFixed(0)} DT appliquée)"
+          : "✅ Réservé ! Total : ${totalAfterDiscount.toStringAsFixed(0)} DT pour $nights nuit(s).";
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("✅ Réservé ! Total : ${total.toStringAsFixed(0)} DT pour $nights nuit(s)."),
-          backgroundColor: Colors.green,
-        ),
+        SnackBar(content: Text(message), backgroundColor: Colors.green),
       );
     }
   }
